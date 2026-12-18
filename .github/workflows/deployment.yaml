@@ -1,0 +1,45 @@
+name: Deploy QA to Production
+
+on:
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements.txt
+      - run: pytest -q
+
+  deploy-qa:
+    needs: test
+    runs-on: [self-hosted, qa]
+    environment: qa
+    env:
+      APP_ENV: QA
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash deploy/deploy.sh
+
+  deploy-preprod:
+    needs: deploy-qa
+    runs-on: [self-hosted, preprod]
+    environment: preprod
+    env:
+      APP_ENV: PRE-PROD
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash deploy/deploy.sh
+
+  deploy-production:
+    needs: deploy-preprod
+    runs-on: [self-hosted, prod]
+    environment: production     # Required reviewer on this environment = approval gate
+    env:
+      APP_ENV: PRODUCTION
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash deploy/deploy.sh
