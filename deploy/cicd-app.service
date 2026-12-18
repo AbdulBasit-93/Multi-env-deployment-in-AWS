@@ -1,0 +1,13 @@
+[Unit]
+Description=CICD Demo App
+After=network.target
+
+[Service]
+WorkingDirectory=/opt/cicd-app
+EnvironmentFile=/etc/cicd-app.env
+ExecStart=/opt/cicd-app/.venv/bin/gunicorn -b 0.0.0.0:8000 app:app
+Restart=always
+User=ubuntu
+
+[Install]
+WantedBy=multi-user.target
